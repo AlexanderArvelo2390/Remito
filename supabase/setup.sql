@@ -3,8 +3,17 @@ create table if not exists public.remitos (
   data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  expires_at timestamptz not null default (now() + interval '7 days')
+  expires_at timestamptz not null default (now() + interval '30 days')
 );
+
+alter table public.remitos
+  alter column expires_at set default (now() + interval '30 days');
+
+drop trigger if exists set_remito_timestamps on public.remitos;
+
+update public.remitos
+set expires_at = updated_at + interval '30 days'
+where expires_at is distinct from updated_at + interval '30 days';
 
 create or replace function public.set_remito_timestamps()
 returns trigger
@@ -13,12 +22,11 @@ set search_path = ''
 as $$
 begin
   new.updated_at := now();
-  new.expires_at := now() + interval '7 days';
+  new.expires_at := now() + interval '30 days';
   return new;
 end;
 $$;
 
-drop trigger if exists set_remito_timestamps on public.remitos;
 create trigger set_remito_timestamps
 before insert or update on public.remitos
 for each row execute function public.set_remito_timestamps();

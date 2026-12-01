@@ -56,6 +56,11 @@ details .g{margin-top:12px}
 .st{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-left:8px;background:color-mix(in srgb,#f59e0b 25%,transparent)}
 .st.ok{background:color-mix(in srgb,#10b981 25%,transparent)}
 .acts{display:flex;gap:6px;flex-wrap:wrap}
+.equipment-matches{display:grid;gap:4px;max-height:180px;overflow:auto}
+.equipment-matches button{text-align:left;padding:6px 8px;font-size:12px}
+.equipment-hint{margin:0;color:var(--mute);font-size:11px}
+.catalog-list{display:grid;gap:6px;margin-top:8px;max-height:320px;overflow:auto}
+.catalog-item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px}
 @media(max-width:560px){.ri{grid-template-columns:1fr}}
 </style>
 </head>
@@ -68,16 +73,17 @@ details .g{margin-top:12px}
 <p id="app_status" role="status" style="max-width:1180px;margin:12px auto;padding:0 20px;color:var(--mute);font-size:13px">Conectando con el espacio compartido…</p>
 <main id="app" hidden>
   <section id="sec_r">
-    <h2>Remitos guardados</h2>
+    <h2>Historial temporal de remitos</h2>
     <div class="bar">
       <button class="p" id="r_new">Nuevo remito</button>
-      <button id="r_import" type="button">Importar remito (PDF o Word)</button>
-      <input id="r_pdf_file" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+      <button id="r_import" type="button">Importar remito (PDF)</button>
+      <input id="r_pdf_file" type="file" accept=".pdf,application/pdf" hidden>
       <button class="p" id="r_save">Guardar nuevo remito</button>
+      <button id="r_clear_history" type="button">Limpiar historial</button>
       <label style="display:flex;gap:8px;align-items:center;font-size:13px">Estado <select id="f_estado" style="width:auto"><option value="borrador">Borrador</option><option value="listo">Listo</option></select></label>
     </div>
     <p id="r_cur" style="margin:10px 0 0;color:var(--mute);font-size:13px"></p>
-    <p style="margin:4px 0 0;color:var(--mute);font-size:13px">Abrí, editá o duplicá remitos guardados. Se eliminan automáticamente 7 días después del último guardado; al duplicar, la copia tiene su propio plazo.</p>
+    <p style="margin:4px 0 0;color:var(--mute);font-size:13px">Abrí un remito para seguir editándolo o duplicalo para volver a usarlo. El historial se elimina automáticamente 30 días después del último guardado; también podés borrar remitos individualmente o limpiar el historial completo.</p>
     <div id="r_list" class="rl"></div>
   </section>
   <section>
@@ -96,21 +102,28 @@ details .g{margin-top:12px}
   </section>
   <section>
     <h2>Material</h2>
-    <p style="margin:-4px 0 14px;color:var(--mute);font-size:13px">Tocá un equipo para seleccionarlo o sacarlo del remito. En cada equipo seleccionado podés escribir la cantidad.</p>
+    <p style="margin:-4px 0 14px;color:var(--mute);font-size:13px">Buscá por las primeras letras o abrí la lista con la flecha para elegir un equipo. Tocá un resultado para agregarlo; en cada equipo seleccionado podés escribir la cantidad.</p>
     <label style="max-width:420px;margin-bottom:16px">Tamaño de letra de los equipos en el remito: <output id="fs_o">8 pt</output><input id="f_fs" type="range" min="7" max="14" step="1" value="8"></label>
     <div id="areas"></div>
   </section>
   <section>
     <details>
-      <summary>Catálogo de equipos: cargar varios, exportar o importar JSON</summary>
+      <summary>Gestionar equipos del catálogo y archivos JSON</summary>
       <div class="g">
         <label>Área<select id="b_area"></select></label>
+        <label>Agregar un equipo<input id="b_one" placeholder="Ej. CONSOLA WING"></label>
+      </div>
+      <p class="bar"><button id="b_add_one" type="button">Agregar equipo al catálogo</button></p>
+      <label>Buscar equipo para editar la lista<input id="b_filter" type="search" placeholder="Filtrar por nombre"></label>
+      <div id="b_catalog" class="catalog-list"></div>
+      <h2 style="margin-top:20px">Agregar varios equipos</h2>
+      <div class="g">
         <label class="w2">Un equipo por línea<textarea id="b_txt" rows="5" placeholder="AC T45&#10;BUMPER T45&#10;CONSOLA WING"></textarea></label>
       </div>
       <p><button id="b_go">Guardar en el catálogo</button></p>
       <h2 style="margin-top:20px">Catálogo en JSON</h2>
       <div class="bar"><button id="j_exp">Descargar catálogo actualizado (JSON)</button><input id="j_file" type="file" accept=".json,application/json" style="width:auto" aria-label="Importar archivo JSON"></div>
-      <p style="color:var(--mute);font-size:12px">Los cambios se guardan automáticamente en este navegador. Descargá el JSON para actualizar el archivo del catálogo.</p>
+      <p style="color:var(--mute);font-size:12px">Los cambios se guardan en el catálogo compartido. Descargá el JSON si también querés actualizar el archivo del catálogo.</p>
       <label style="margin-top:12px">O pegá el JSON acá<textarea id="j_txt" rows="5" placeholder='{"sonido":["AC T45","STAGEBOX"],"video":[],"iluminacion":[],"montaje":[]}'></textarea></label>
       <p><button id="j_imp">Importar JSON</button></p>
     </details>
@@ -130,7 +143,6 @@ details .g{margin-top:12px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const LOGO="data:image/jpeg;base64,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",LW=440,LH=51;
@@ -145,10 +157,12 @@ const SB_KEY="sb_publishable_40JYi8mC5Z0CIK1YXmAPYw_0vFALPdf";
 const sb=window.supabase?.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})||null;
 let cat=JSON.parse(JSON.stringify(SEED)),sharedUserId=null,catalogChannel=null;
 try{const s=JSON.parse(localStorage.getItem("sym_cat"));if(s)cat={...cat,...s}}catch(e){}
+cat.deleted=cat.deleted&&typeof cat.deleted==="object"?cat.deleted:{};
+AREAS.forEach(([k])=>{if(!Array.isArray(cat.deleted[k]))cat.deleted[k]=[]});
 const SEEDV=3;
 function seedMerge(){
   if(cat.seed>=SEEDV)return false;
-  AREAS.forEach(([k])=>{cat[k]=[...new Set([...(cat[k]||[]),...SEED[k]])].sort()});
+  AREAS.forEach(([k])=>{cat[k]=[...new Set([...(cat[k]||[]),...SEED[k]])].filter(n=>!cat.deleted[k].includes(n)).sort()});
   cat.seed=SEEDV;return true;
 }
 if(seedMerge())saveCat();
@@ -158,15 +172,23 @@ const h=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);k.f
 const say=t=>{$("msg").textContent=t};
 const L=i=>i.q>1?i.q+" "+i.n:i.n;
 
+function cacheCatalog(){
+  try{localStorage.setItem("sym_cat",JSON.stringify(cat))}
+  catch(e){console.error("No se pudo guardar el catálogo en este navegador.",e)}
+}
 async function saveCat(){
-  try{localStorage.setItem("sym_cat",JSON.stringify(cat))}catch(e){console.error("No se pudo guardar el catálogo en este navegador.",e)}
+  cacheCatalog();
   if(sb&&sharedUserId){
-    const data=Object.fromEntries(AREAS.map(([k])=>[k,cat[k]]));
+    const data={...Object.fromEntries(AREAS.map(([k])=>[k,cat[k]])),deleted:cat.deleted};
     const {error}=await sb.from("catalogo").upsert({id:"main",data});
     if(error){console.error(error);say("No se pudo sincronizar el catálogo compartido. Revisá la conexión y los permisos.")}
   }
 }
 
+function addCatalogEntry(k,name){
+  cat.deleted[k]=cat.deleted[k].filter(item=>item!==name);
+  if(!cat[k].includes(name)){cat[k].push(name);cat[k].sort()}
+}
 function add(k,txt,q,keep){
   const m=/^(\d+)\s+(.+)$/.exec(txt.trim());
   if(m){q=+m[1];txt=m[2]}
@@ -174,7 +196,7 @@ function add(k,txt,q,keep){
   if(!n)return;
   const ex=items[k].find(i=>i.n===n);
   ex?ex.q+=q:items[k].unshift({n,q});
-  if(keep&&!cat[k].includes(n)){cat[k].push(n);cat[k].sort();saveCat();renderChips(k)}
+  if(keep&&!cat[k].includes(n)){addCatalogEntry(k,n);saveCat();renderCatalogManager();renderChips(k)}
   renderList(k);
 }
 function renderList(k){
@@ -183,12 +205,19 @@ function renderList(k){
   renderChips(k);
 }
 function renderChips(k){
-  const u=UI[k];u.chips.replaceChildren();u.dl.replaceChildren();
-  u.select.replaceChildren(h("option",{value:"",textContent:"Select"}));
+  const u=UI[k];u.chips.replaceChildren();u.dl.replaceChildren();u.matches.replaceChildren();
   const selected=items[k];
+  u.select.replaceChildren(h("option",{value:"",textContent:"Elegí un equipo..."}));
   cat[k].filter(n=>!selected.some(item=>item.n===n)).forEach(n=>{
     u.select.append(h("option",{value:n,textContent:n}));
   });
+  const query=u.search.value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleUpperCase("es");
+  if(!query)u.matches.append(h("p",{className:"equipment-hint",textContent:"Escribí una o más letras para buscar equipos."}));
+  else{
+    const matches=cat[k].filter(n=>n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleUpperCase("es").startsWith(query)&&!selected.some(item=>item.n===n));
+    if(matches.length)matches.forEach(n=>u.matches.append(h("button",{type:"button",textContent:n,onclick:()=>add(k,n,1,false)})));
+    else u.matches.append(h("p",{className:"equipment-hint",textContent:"No hay equipos que empiecen con «"+u.search.value.trim()+"»."}));
+  }
   if(selected.length)u.chips.append(h("h4",{className:"selected-title",textContent:"En el remito"}));
   selected.forEach(item=>{
     const quantity=h("input",{className:"qty",type:"number",min:"1",step:"1",value:item.q,ariaLabel:"Cantidad de "+item.n,
@@ -206,24 +235,68 @@ function renderChips(k){
 }
 AREAS.forEach(([k,label,clr])=>{
   const u={label,title:h("h3"),chips:h("div",{className:"chips"}),dl:h("datalist",{id:"dl_"+k}),
-    inp:h("input",{placeholder:"Equipo manual, ej. 6 AC T45"}),keep:h("input",{type:"checkbox",checked:true})};
+    inp:h("input",{placeholder:"Equipo manual, ej. 6 AC T45"}),keep:h("input",{type:"checkbox",checked:true}),
+    search:h("input",{type:"search",placeholder:"Ej. AC",ariaLabel:"Buscar equipo de "+label}),
+    matches:h("div",{className:"equipment-matches"}),
+    select:h("select",{ariaLabel:"Elegir equipo de "+label})};
+  u.search.addEventListener("input",()=>renderChips(k));
+  u.select.addEventListener("change",e=>{
+    const name=e.target.value;
+    e.target.value="";
+    if(name)add(k,name,1,false);
+  });
   u.inp.setAttribute("list","dl_"+k);
   const go=()=>{add(k,u.inp.value,1,u.keep.checked);u.inp.value=""};
   u.inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go()}});
   UI[k]=u;
-  u.select=h("select",{"aria-label":"Select equipo de "+label,onchange:e=>{if(e.target.value)add(k,e.target.value,1,false);e.target.value=""}});
   u.mic=h("button",{textContent:"Dictar por voz",onclick:()=>voice(k,u.mic)});
-  const colEl=h("div",{className:"col"},u.title,h("label",{}, "Select",u.select),u.chips,
+  const colEl=h("div",{className:"col"},u.title,h("label",{},"Buscar equipo",u.search),u.matches,
+    h("label",{},"O elegí de la lista",u.select),u.chips,
     h("div",{className:"add"},u.inp,u.dl,h("label",{},u.keep,"Guardar en el catálogo"),h("button",{textContent:"Agregar manual",onclick:go}),SR?u.mic:[]));
   colEl.style.setProperty("--ac",clr);
   $("areas").append(colEl);
   $("b_area").append(h("option",{value:k,textContent:label}));
   renderList(k);renderChips(k);
 });
+function renderCatalogManager(){
+  const k=$("b_area").value,box=$("b_catalog");
+  if(!k||!box)return;
+  const query=$("b_filter").value.trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
+  const names=(cat[k]||[]).filter(name=>name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").includes(query));
+  box.replaceChildren();
+  if(!names.length){
+    box.append(h("p",{className:"equipment-hint",textContent:query?"No se encontraron equipos.":"No hay equipos en esta área."}));
+    return;
+  }
+  names.forEach(name=>{
+    const remove=h("button",{type:"button",textContent:"Eliminar",ariaLabel:"Eliminar "+name+" del catálogo",
+      onclick:()=>{
+        if(!window.confirm("¿Eliminar "+name+" del catálogo?"))return;
+        cat[k]=cat[k].filter(item=>item!==name);
+        if(!cat.deleted[k].includes(name)){cat.deleted[k].push(name);cat.deleted[k].sort()}
+        renderCatalogManager();renderChips(k);saveCat();
+        say("Equipo eliminado del catálogo.");
+      }});
+    box.append(h("div",{className:"catalog-item"},h("span",{textContent:name}),remove));
+  });
+}
+function addCatalogEquipment(){
+  const k=$("b_area").value,name=$("b_one").value.trim().toUpperCase();
+  if(!name){say("Escribí el nombre del equipo que querés agregar.");return}
+  if(cat[k].includes(name)){say("Ese equipo ya está en el catálogo.");return}
+  addCatalogEntry(k,name);$("b_one").value="";
+  renderCatalogManager();renderChips(k);saveCat();
+  say("Equipo agregado al catálogo. Podés descargar el JSON actualizado.");
+}
+$("b_area").addEventListener("change",renderCatalogManager);
+$("b_filter").addEventListener("input",renderCatalogManager);
+$("b_add_one").onclick=addCatalogEquipment;
+$("b_one").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addCatalogEquipment()}});
+renderCatalogManager();
 $("b_go").onclick=()=>{
   const k=$("b_area").value,ls=$("b_txt").value.split("\n").map(s=>s.trim().toUpperCase()).filter(Boolean);
-  ls.forEach(n=>{if(!cat[k].includes(n))cat[k].push(n)});
-  cat[k].sort();saveCat();renderChips(k);$("b_txt").value="";
+  ls.forEach(n=>addCatalogEntry(k,n));
+  cat[k].sort();saveCat();renderChips(k);renderCatalogManager();$("b_txt").value="";
   say(ls.length+" equipos cargados en el catálogo de "+k+".");
 };
 function rango(a,b){
@@ -388,10 +461,11 @@ function impCat(txt){
   AREAS.forEach(([k])=>{
     (j&&Array.isArray(j[k])?j[k]:[]).forEach(x=>{
       const s=String(x&&typeof x==="object"?x.nombre||x.n||"":x).trim().toUpperCase();
-      if(s&&!cat[k].includes(s)){cat[k].push(s);n++}
+      if(s&&!cat[k].includes(s)){addCatalogEntry(k,s);n++}
     });
     cat[k].sort();renderChips(k);
   });
+  renderCatalogManager();
   saveCat();say(n?n+" equipos nuevos importados al catálogo.":"No había equipos nuevos para importar.");
 }
 $("j_imp").onclick=()=>{impCat($("j_txt").value);$("j_txt").value=""};
@@ -402,7 +476,7 @@ $("j_exp").onclick=async()=>{
 };
 let remitos=[],remitosChannel=null,cur=null,curUpd="",expiryTimer=null;
 let authGeneration=0,anonymousSignInPending=false;
-const REMITO_TTL=7*24*60*60*1000;
+const REMITO_TTL=30*24*60*60*1000;
 const expiresAt=r=>{
   const saved=Date.parse(r.upd||r.createdAt||"");
   return Number.isFinite(saved)?saved+REMITO_TTL:null;
@@ -487,59 +561,6 @@ function parsePdfDates(text){
   const iso=day=>`${match[4]}-${months[match[3]]}-${String(day).padStart(2,"0")}`;
   return{d1:iso(match[1]),d2:iso(match[2])};
 }
-function wordCellValue(rows,label){
-  for(const row of rows){
-    const cells=[...row.cells].map(cell=>{
-      const paragraphs=[...cell.querySelectorAll("p,li")].map(p=>p.innerText.trim()).filter(Boolean);
-      return paragraphs.length?paragraphs.join("\n"):cell.innerText.trim();
-    }).filter(Boolean);
-    for(let i=0;i<cells.length;i++){
-      if(!label.test(cells[i]))continue;
-      const remainder=cells[i].replace(label,"").trim();
-      if(remainder)return remainder;
-      return cells.slice(i+1).find(Boolean)||"";
-    }
-  }
-  return"";
-}
-function wordMaterial(source){
-  const rows=[...source.querySelectorAll("table tr")];
-  const at=rows.findIndex(row=>[...row.cells].some(cell=>/^MATERIAL$/i.test(cell.innerText.trim())));
-  const result=Object.fromEntries(AREAS.map(([key])=>[key,[]]));
-  if(at<0||!rows[at+1]||!rows[at+2])return result;
-  const headingCells=[...rows[at+1].cells],equipmentCells=[...rows[at+2].cells];
-  AREAS.forEach(([key,label])=>{
-    const index=headingCells.findIndex(cell=>cell.innerText.trim().toUpperCase()===label.toUpperCase());
-    if(index<0||!equipmentCells[index])return;
-    equipmentCells[index].innerText.split(/☐\s*|□\s*|\n+/).map(s=>s.trim()).filter(Boolean).forEach(line=>{
-      const match=/^(\d+)\s+(.+)$/.exec(line);
-      const name=(match?match[2]:line).toUpperCase(),quantity=match?Number(match[1]):1;
-      const previous=result[key].find(item=>item.n===name);
-      previous?previous.q+=quantity:result[key].push({n:name,q:quantity});
-    });
-  });
-  return result;
-}
-async function importRemitoWord(file){
-  if(!window.mammoth)throw new Error("No se pudo cargar el lector de Word. Revisá tu conexión y volvé a intentar.");
-  if(!/\.docx$/i.test(file.name))throw new Error("El formato Word admitido es .docx. Guardá el archivo como Documento de Word (.docx) y volvé a intentarlo.");
-  const {value}=await mammoth.convertToHtml({arrayBuffer:await file.arrayBuffer()});
-  const parsed=new DOMParser().parseFromString(value,"text/html"),rows=[...parsed.querySelectorAll("table tr")],text=parsed.body.innerText;
-  if(!text.trim())throw new Error("El documento Word no contiene texto para importar.");
-  const titulo=[...parsed.querySelectorAll("p")].map(p=>p.innerText.trim()).find(s=>/^TRASLADO\b/i.test(s))||$("f_titulo").defaultValue;
-  const cliente=wordCellValue(rows,/^CLIENTE\s*:?\s*/i)||(/CLIENTE\s*:?\s*([^\n]+)/i.exec(text)||[])[1]?.trim()||"";
-  const fecha=wordCellValue(rows,/^FECHA\s+de\s+EVENTO\s*:\s*/i)||(/FECHA\s+de\s+EVENTO\s*:\s*([^\n]+)/i.exec(text)||[])[1]?.trim()||"";
-  const placeCell=wordCellValue(rows,/^LUGAR\s*\/\s*DESTINO\s*:?\s*VUELTA\s*:?\s*/i)||wordCellValue(rows,/^LUGAR\s*\/\s*DESTINO\s*:?\s*/i);
-  const placeParts=placeCell.split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  const imported={cliente,titulo,fecha,...parsePdfDates(fecha),lugar:placeParts[0]||"",dir:placeParts.slice(1).join(", "),
-    chofer:wordCellValue(rows,/^CHOFER\s*:\s*/i),patente:wordCellValue(rows,/^PATENTE\s*:\s*/i),
-    rev:"",fs:8,estado:"borrador",items:JSON.stringify(wordMaterial(parsed))};
-  if(!imported.cliente&&!imported.lugar&&!AREAS.some(([key])=>JSON.parse(imported.items)[key].length))
-    throw new Error("No se encontraron datos de remito en este documento Word.");
-  fill(imported);cur=null;curUpd="";renderR();
-  $("f_titulo").scrollIntoView({behavior:"smooth",block:"center"});
-  say("Word importado. Revisá los datos y los equipos; después guardá el remito.");
-}
 async function importRemitoPdf(file){
   if(!window.pdfjsLib)throw new Error("No se pudo cargar el lector de PDF. Revisá tu conexión y volvé a intentar.");
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),disableWorker:true}).promise;
@@ -601,6 +622,16 @@ async function delR(id){
   remitos=remitos.filter(r=>r.id!==id);if(cur===id){cur=null;curUpd=""}
   renderR();scheduleExpiry();say("Remito eliminado.");
 }
+async function clearHistory(){
+  if(!remitos.length){say("El historial ya está vacío.");return}
+  if(!window.confirm("¿Querés eliminar los "+remitos.length+" remitos del historial? Esta acción no se puede deshacer."))return;
+  if(!sb||!sharedUserId){say("No hay una conexión activa con el espacio compartido.");return}
+  const ids=remitos.map(r=>r.id);
+  const {error}=await sb.from("remitos").delete().in("id",ids);
+  if(error){console.error(error);say("No se pudo limpiar el historial compartido.");return}
+  remitos=[];cur=null;curUpd="";
+  renderR();scheduleExpiry();say("Historial limpiado.");
+}
 function renderR(){
   const box=$("r_list");box.replaceChildren();
   $("r_cur").textContent=cur?"Estás editando un remito guardado.":"Remito nuevo, todavía sin guardar.";
@@ -625,35 +656,42 @@ function renderR(){
   if(!remitos.length)box.append(h("p",{style:"color:var(--mute);font-size:13px;margin:0",textContent:"Todavía no hay remitos guardados."}),h("button",{textContent:"Cargar remito de ejemplo (Telecom)",onclick:()=>{fill(EJ);cur=null;curUpd="";renderR();say("Ejemplo cargado. Completá lo que falte y tocá Guardar remito.")}}));
 }
 $("r_new").onclick=newR;$("r_save").onclick=saveR;$("r_save2").onclick=saveR;
+$("r_clear_history").onclick=clearHistory;
 $("r_import").onclick=()=>$("r_pdf_file").click();
 $("r_pdf_file").onchange=async e=>{
   const file=e.target.files[0];
   if(!file)return;
-  const word=/\.docx$/i.test(file.name);
-  if(!word&&!/\.pdf$/i.test(file.name)){
-    say("Elegí un archivo PDF o Word (.docx).");
+  if(!/\.pdf$/i.test(file.name)){
+    say("Elegí un archivo PDF.");
     e.target.value="";
     return;
   }
-  say("Importando "+(word?"Word":"PDF")+"…");
-  try{await (word?importRemitoWord(file):importRemitoPdf(file))}
+  say("Importando PDF…");
+  try{await importRemitoPdf(file)}
   catch(error){console.error(error);say(error.message||"No se pudo importar el PDF.")}
   finally{e.target.value=""}
 };
-function mergeCatalog(data){
+function applySharedCatalog(data){
   if(!data||typeof data!=="object")return false;
   let changed=false;
   AREAS.forEach(([k])=>{
-    const incoming=Array.isArray(data[k])?data[k].map(x=>String(x).trim().toUpperCase()).filter(Boolean):[];
-    const merged=[...new Set([...(cat[k]||[]),...incoming])].sort();
-    if(merged.length!==(cat[k]||[]).length||merged.some((name,i)=>name!==cat[k][i]))changed=true;
+    const incoming=Array.isArray(data[k])?[...new Set(data[k].map(x=>String(x).trim().toUpperCase()).filter(Boolean))].sort():[];
+    const deleted=Array.isArray(data.deleted?.[k])
+      ?[...new Set(data.deleted[k].map(x=>String(x).trim().toUpperCase()).filter(Boolean))].sort()
+      :cat.deleted[k];
+    const current=cat[k]||[];
+    const merged=[...new Set([...current,...incoming])].filter(name=>!deleted.includes(name)).sort();
+    if(merged.length!==current.length||merged.some((name,i)=>name!==current[i])||
+      deleted.length!==cat.deleted[k].length||deleted.some((name,i)=>name!==cat.deleted[k][i]))changed=true;
     cat[k]=merged;
+    cat.deleted[k]=deleted;
   });
   return changed;
 }
 async function syncCatalog(data){
-  if(mergeCatalog(data)){
+  if(applySharedCatalog(data)){
     AREAS.forEach(([k])=>renderChips(k));
+    renderCatalogManager();
     await saveCat();
   }
 }
